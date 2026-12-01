@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detecting Misspelled Drug Names</title>
+<style>
+* { box-sizing: border-box }
+body { margin: 0; background: #edf5f2; color: #12363a; font: 1rem/1.55 system-ui, sans-serif }
+main { max-width: 760px; margin: 7vh auto; padding: 1.25rem }
+header { background: #074e54; color: white; border-radius: 1.25rem 1.25rem 0 0; padding: clamp(1.3rem, 5vw, 2.7rem) }
+h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.08; margin: .25rem 0 .75rem }
+p { margin: .5rem 0 }
+section { background: white; border-radius: 0 0 1.25rem 1.25rem; padding: clamp(1.3rem, 5vw, 2.7rem) }
+label { font-weight: 700 }
+.field, .examples { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .5rem }
+input, button { font: inherit; border-radius: .55rem; padding: .65rem .85rem; border: 1px solid #688b8b }
+input { flex: 1 1 15rem; min-width: 0 }
+button { cursor: pointer; color: #12474b; background: #edf5f2 }
+button[type=submit] { background: #074e54; color: white; font-weight: 700 }
+:focus-visible { outline: 3px solid #b2542f; outline-offset: 3px }
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: .75rem; margin: 1.25rem 0 }
+article { background: #f2f7f6; border-left: 4px solid #218479; padding: .8rem 1rem; border-radius: .4rem; overflow-wrap: anywhere }
+h2 { font-size: 1rem; margin: 0 }
+small { color: #37565a }
+a { color: #07545b }
+nav {display:flex;gap:.5rem;flex-wrap:wrap;margin:1rem 0}
+nav button[aria-pressed=true] {background:#074e54;color:white}
+.scroll {overflow:auto}
+table {border-collapse:collapse;width:100%;margin:.65rem 0}
+th,td {padding:.45rem;text-align:left;border-bottom:1px solid #d5e5e2}
+[hidden] {display:none!important}
+meter {width:min(18rem,100%);height:1.5rem}
+.results-table {margin:1rem 0;border:1px solid #b9d8d3;border-radius:.75rem;overflow:hidden}
+.results-table table {margin:0;table-layout:fixed}
+.results-table th,.results-table td {padding:.7rem clamp(.35rem,2vw,.85rem);overflow-wrap:anywhere}
+.results-table thead th {background:#074e54;color:white;text-align:center;border:0}
+.results-table thead th:first-child {text-align:left;width:46%}
+.results-table tbody th {font-weight:600}
+.results-table tbody td {text-align:center;font-variant-numeric:tabular-nums}
+.results-table tbody tr:first-child {background:#f1f8f6}
+.results-table tbody tr:last-child {background:#e5f2ef}
+.results-table tbody tr:last-child > * {border-bottom:0}
+.results-table td {border-left:1px solid #cce3de}
+.results-table td.row-best {background:#bce8d9;color:#064538;font-weight:750}
+</style>
+<script src="demo.js" defer></script>
+</head>
+<body>
+<main>
+<header>
+<p>CS3703 · Dunia Zabara</p>
+<h1>Detecting Misspelled Drug Names</h1>
+<p>Explore the study, inspect the validation data, and try a dictionary-based spelling check.</p>
+</header>
+<section>
+<nav aria-label="App sections">
+<button data-panel="explain" aria-pressed="true">Explain</button>
+<button data-panel="explore" aria-pressed="false">Explore</button>
+<button data-panel="demonstrate" aria-pressed="false">Demonstrate</button>
+</nav>
+<div id="explain">
+<h2>Why can a correctly spelled drug name be flagged?</h2>
+<p>A dictionary can confirm that a name is listed. If the name is absent, it could be a typo or a correctly spelled name outside the vocabulary.</p>
+<h2>What did the researchers test?</h2>
+<p>Lu et al. trained BERTDrug and CharBERTDrug on RxNorm names and synthetic typos. BERTDrug uses subword units. CharBERTDrug also models spelling at the character level.</p>
+<div class="results-table">
+<table aria-label="F1 scores on the internal and external evaluation sets">
+<thead>
+<tr><th scope="col">Evaluation set</th><th scope="col">BERTDrug<br>F1</th><th scope="col">CharBERTDrug<br>F1</th></tr>
+</thead>
+<tbody>
+<tr><th scope="row">Held-out RxNorm</th><td class="row-best"><strong>0.859</strong></td><td>0.833</td></tr>
+<tr><th scope="row">Cleaned LTCDC out-of-vocabulary subset</th><td>0.669</td><td class="row-best"><strong>0.696</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p><a href="https://doi.org/10.2196/91151">Read the paper</a></p>
+</div>
+<div id="explore" hidden>
+<h2>Explore the LTCDC annotations</h2>
+<p>Search the researchers’ released drug-name annotations by label or name type.</p>
+<label for="dataset-search">Search terms</label>
+<input id="dataset-search" type="search" placeholder="Search the dataset">
+<label for="dataset-label">Label</label>
+<select id="dataset-label"><option value="">All labels</option><option value="1">Misspelled</option><option value="0">Correct</option></select>
+<label for="dataset-type">Name type</label>
+<select id="dataset-type"><option value="">All types</option><option>Brand</option><option>Generic</option><option>Brand + generic</option><option>Unclassified</option></select>
+<p id="dataset-summary" role="status">Loading annotations…</p>
+<meter id="dataset-meter" min="0" max="1" value="0" aria-label="Misspelled share of filtered terms"></meter>
+<div class="scroll"><table><thead><tr><th>Term</th><th>Label</th><th>Type</th><th>Frequency in source</th></tr></thead><tbody id="dataset-rows"></tbody></table></div>
+<button id="dataset-prev" disabled>Previous</button>
+<button id="dataset-next" disabled>Next</button>
+<p><small>Derived from the two reviewed LTCDC workbooks. Includes labeled drug names, with case-insensitive duplicates removed across the two files. <a href="https://github.com/jchen-BUlab/NLP_misspelling_detect/tree/main/data">Source workbooks</a>.</small></p>
+</div>
+<div id="demonstrate" hidden>
+<h2>Try a dictionary-based spelling check</h2>
+<p>The live lookup uses RxNorm. To see the out-of-vocabulary problem with a known example, switch to the sample dictionary and try Xeljanz, a valid brand name deliberately left out of that dictionary.</p>
+<label for="lookup-mode">Dictionary</label>
+<select id="lookup-mode"><option value="live">Live RxNorm</option><option value="sample">Small sample dictionary</option></select>
+<form id="checker">
+<label for="drug">Drug name</label>
+<div class="field">
+<input id="drug" maxlength="100" required autocomplete="off" spellcheck="false" placeholder="Enter a drug name">
+<button type="submit">Look up name</button>
+</div>
+</form>
+<div class="examples" aria-label="Example inputs">
+<button type="button" data-name="simethicone">simethicone</button>
+<button type="button" data-name="simethacone">simethacone</button>
+<button type="button" data-name="Xeljanz">Xeljanz</button>
+</div>
+<div class="results">
+<article>
+<h2>Lookup result</h2>
+<p id="status" role="status">Enter a generic or brand name.</p>
+<ol id="matches" hidden></ol>
+</article>
+</div>
+<p><small>Enter medication names only. Your search is sent to RxNav. Confirm the medication against the original label or order before acting on a match.</small></p>
+<p><small>Data: <a href="https://lhncbc.nlm.nih.gov/RxNav/APIs/RxNormAPIs.html">NLM RxNorm API</a>. <a href="https://doi.org/10.2196/91151">Related seminar paper</a>.</small></p>
+<p><small>This demonstration uses dictionary matching and RxNorm suggestions.</small></p></div>
+</section>
+</main>
+</body>
+</html>
